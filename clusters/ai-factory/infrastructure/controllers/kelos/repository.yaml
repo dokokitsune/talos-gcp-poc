@@ -1,0 +1,10 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: kelos
+  namespace: kelos-system
+spec:
+  interval: 1h
+  url: oci://ghcr.io/kelos-dev/charts/kelos
+  ref:
+    tag: "0.66.0"

@@ -1,0 +1,23 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kubelet-csr-approver
+  namespace: kube-system
+spec:
+  interval: 30m
+  releaseName: kubelet-csr-approver
+  chartRef:
+    kind: OCIRepository
+    name: kubelet-csr-approver
+    namespace: kube-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  values:
+    providerRegex: "^${CLUSTER_NAME:=factory-poc}-(cp|worker)-[0-9]+$"
+    providerIpPrefixes: "${SUBNET_CIDR:=10.10.0.0/20}"
+    maxExpirationSeconds: 86400
+    bypassDnsResolution: true

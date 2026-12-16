@@ -1,0 +1,25 @@
+# Copy to terraform.tfvars (gitignored) and fill in your values.
+# project_id and region are also auto-loaded from .env via TF_VAR_* if you use nix develop.
+
+project_id                  = "talos-factory-poc-yourname"
+impersonate_service_account = "tf-worker@talos-factory-poc-yourname.iam.gserviceaccount.com"
+
+# Find your public IP with: curl -s https://ifconfig.me
+admin_cidrs = ["YOUR_PUBLIC_IP/32"]
+
+# Lean ARM64 POC defaults in us-central1 (1x t2a-standard-2 CP + 1x t2a-standard-4 Spot worker)
+control_plane_count        = 1
+control_plane_machine_type = "t2a-standard-2"
+worker_count               = 1
+worker_machine_type        = "t2a-standard-4"
+worker_disk_gb             = 200
+worker_spot                = true
+disk_type                  = "pd-balanced"
+
+# Flux Operator GitOps bootstrap (set to your Git repo URL to enable)
+# For private repos or SOPS age decryption, prefer env vars:
+#   export TF_VAR_flux_git_token="ghp_..."
+#   export TF_VAR_flux_sops_age_key="$(cat age.agekey)"
+flux_git_url      = "https://github.com/your-org/tf-nixos.git"
+flux_git_ref      = "refs/heads/main"
+flux_cluster_path = "clusters/ai-factory"

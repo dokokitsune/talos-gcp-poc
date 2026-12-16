@@ -1,0 +1,67 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: ncps
+  namespace: ncps
+spec:
+  interval: 30m
+  releaseName: ncps
+  dependsOn:
+    - name: local-path-provisioner
+      namespace: local-path-storage
+  chartRef:
+    kind: OCIRepository
+    name: ncps
+    namespace: ncps
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  values:
+    mode: deployment
+    replicaCount: 1
+    config:
+      hostname: ncps.ncps.svc.cluster.local
+      analytics:
+        reporting:
+          enabled: false
+      permissions:
+        # Set allowPut: true (with signing.requireTrustedSignature + trustedUploadKeys)
+        # to allow pushing custom derivations via `nix copy --to http://ncps.ncps.svc.cluster.local:8501`.
+        allowPut: false
+        allowDelete: false
+      cache:
+        maxSize: 100G
+        lruSchedule: "0 3 * * *"
+        lruTimezone: UTC
+      storage:
+        type: s3
+        # PVC stores only the SQLite metadata DB; all NAR blobs live durably in GCS.
+        local:
+          persistence:
+            enabled: true
+            storageClassName: local-path
+            size: 2Gi
+        s3:
+          bucket: "${ARTIFACTS_BUCKET_NAME}"
+          endpoint: https://storage.googleapis.com
+          region: "${GCP_REGION:=us-central1}"
+          forcePathStyle: false
+          existingSecret: ncps-s3-credentials
+      database:
+        type: sqlite
+        sqlite:
+          path: /storage/db/ncps.db
+      upstream:
+        caches:
+          - url: https://cache.nixos.org
+            publicKey: "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 1000m
+        memory: 1Gi

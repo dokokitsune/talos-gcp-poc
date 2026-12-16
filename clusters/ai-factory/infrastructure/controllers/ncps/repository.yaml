@@ -1,0 +1,10 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: ncps
+  namespace: ncps
+spec:
+  interval: 1h
+  url: oci://ghcr.io/kalbasit/helm/ncps
+  ref:
+    tag: v0.10.1

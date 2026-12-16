@@ -1,0 +1,25 @@
+# Local environment & secrets
+.env
+.env.*
+!.env.example
+
+# OpenTofu / Terraform
+**/.terraform/
+**/*.tfstate
+**/*.tfstate.*
+**/crash.log
+**/crash.*.log
+**/*.tfvars
+!**/*.tfvars.example
+**/backend.hcl
+!**/backend.hcl.example
+
+# Cluster credentials (never commit!)
+**/talosconfig
+**/kubeconfig
+*.key
+*.pem
+
+# OS / Editor
+.DS_Store
+.direnv/

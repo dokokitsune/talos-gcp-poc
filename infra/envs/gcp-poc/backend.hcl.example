@@ -1,0 +1,2 @@
+# Copy to backend.hcl (gitignored) and set your state bucket from bootstrap-gcp.sh
+bucket = "talos-factory-poc-yourname-tfstate"
