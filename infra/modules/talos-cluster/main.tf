@@ -94,12 +94,10 @@ locals {
 
   # Enable kubelet serving certificate CSRs so kubelet-csr-approver + metrics-server work with full TLS verification
   kubelet_cert_rotation_patch = yamlencode({
-    machine = {
-      kubelet = {
-        extraArgs = {
-          rotate-server-certificates = true
-        }
-      }
+    apiVersion = "v1alpha1"
+    kind       = "KubeletConfig"
+    extraArgs = {
+      "rotate-server-certificates" = "true"
     }
   })
 

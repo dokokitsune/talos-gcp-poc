@@ -80,28 +80,6 @@ resource "google_storage_bucket" "artifacts" {
   depends_on = [google_project_service.this["storage.googleapis.com"]]
 }
 
-# Least-privilege Service Account & S3-interop HMAC key scoped strictly to the artifacts bucket (used by ncps)
-resource "google_service_account" "nix_cache" {
-  project      = var.project_id
-  account_id   = "${var.name_prefix}-nix-cache"
-  display_name = "Nix binary cache (ncps) storage writer for ${var.name_prefix}"
-
-  depends_on = [google_project_service.this["iam.googleapis.com"]]
-}
-
-resource "google_storage_bucket_iam_member" "nix_cache_artifacts" {
-  bucket = google_storage_bucket.artifacts.name
-  role   = "roles/storage.objectAdmin"
-  member = "serviceAccount:${google_service_account.nix_cache.email}"
-}
-
-resource "google_storage_hmac_key" "nix_cache" {
-  project               = var.project_id
-  service_account_email = google_service_account.nix_cache.email
-
-  depends_on = [google_storage_bucket_iam_member.nix_cache_artifacts]
-}
-
 # Public read bucket for self-managed Talos OIDC discovery docs (used by GCP Workload Identity Federation)
 resource "google_storage_bucket" "oidc" {
   name                        = "${var.project_id}-k8s-oidc"

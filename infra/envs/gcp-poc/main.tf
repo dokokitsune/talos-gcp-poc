@@ -63,9 +63,6 @@ module "flux_bootstrap" {
   git_token    = var.flux_git_token
   sops_age_key = var.flux_sops_age_key
 
-  enable_ncps_s3_secret       = true
-  ncps_s3_access_key_id       = module.foundation.nix_cache_hmac_access_id
-  ncps_s3_secret_access_key   = module.foundation.nix_cache_hmac_secret
   enable_kelos_console_secret = true
 
   runtime_info = {

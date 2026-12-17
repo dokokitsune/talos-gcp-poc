@@ -28,18 +28,6 @@ output "artifacts_bucket_name" {
   value       = google_storage_bucket.artifacts.name
 }
 
-output "nix_cache_hmac_access_id" {
-  description = "S3-interop HMAC Access ID scoped strictly to the artifacts bucket for ncps"
-  value       = google_storage_hmac_key.nix_cache.access_id
-  sensitive   = true
-}
-
-output "nix_cache_hmac_secret" {
-  description = "S3-interop HMAC Secret scoped strictly to the artifacts bucket for ncps"
-  value       = google_storage_hmac_key.nix_cache.secret
-  sensitive   = true
-}
-
 output "oidc_bucket_name" {
   description = "GCS bucket for Kubernetes OIDC discovery documents"
   value       = google_storage_bucket.oidc.name
