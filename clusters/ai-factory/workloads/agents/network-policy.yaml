@@ -1,0 +1,52 @@
+# Isolate Kelos agent task/session pods from internal cluster namespaces while allowing:
+#   - CoreDNS (UDP/TCP 53)
+#   - In-cluster Nix binary cache (ncps:8501)
+#   - Outbound HTTPS/HTTP to the internet (GitHub, LLM APIs, package registries)
+# GCE metadata (169.254.169.254/32) remains denied cluster-wide by block-gcp-metadata.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: agents-egress-isolation
+  namespace: agents
+spec:
+  endpointSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: In
+        values:
+          - task
+          - session
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kelos-system
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ncps
+            app.kubernetes.io/name: ncps
+      toPorts:
+        - ports:
+            - port: "8501"
+              protocol: TCP
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "80"
+              protocol: TCP

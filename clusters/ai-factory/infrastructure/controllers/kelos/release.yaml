@@ -29,6 +29,7 @@ spec:
       enabled: true
       secretName: kelos-console-auth
       tokenKey: token
+      defaultNamespace: agents
       auth:
         mode: staticToken
       # Plain HTTP over localhost kubectl port-forward; flip to true once behind HTTPS ingress/Tailscale.

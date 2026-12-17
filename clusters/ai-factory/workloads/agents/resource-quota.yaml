@@ -1,0 +1,13 @@
+# Cap aggregate agent compute so runaway builds cannot starve system controllers on a 4 vCPU / 16 GiB worker.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: agents-quota
+  namespace: agents
+spec:
+  hard:
+    pods: "10"
+    requests.cpu: "3"
+    limits.cpu: "4"
+    requests.memory: 10Gi
+    limits.memory: 12Gi

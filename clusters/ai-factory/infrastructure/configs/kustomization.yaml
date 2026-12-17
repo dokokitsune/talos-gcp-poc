@@ -4,3 +4,4 @@ resources:
   - runtime-classes
   - network-policies
   - cert-manager
+  - admission-policies
