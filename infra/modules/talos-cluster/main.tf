@@ -42,6 +42,28 @@ data "helm_template" "cilium" {
   ]
 }
 
+# Render kubelet-csr-approver offline alongside Cilium so kubelet serving CSRs are approved
+# during initial bootstrap (preventing talos_cluster_health from deadlocking on pending CSRs
+# before Flux runs). Flux adopts it for Day-2 upgrades.
+data "helm_template" "kubelet_csr_approver" {
+  name         = "kubelet-csr-approver"
+  repository   = "https://postfinance.github.io/kubelet-csr-approver"
+  chart        = "kubelet-csr-approver"
+  version      = var.kubelet_csr_approver_version
+  namespace    = "kube-system"
+  kube_version = var.kubernetes_version
+
+  values = [
+    yamlencode({
+      replicas             = 1
+      providerRegex        = "^${var.cluster_name}-(cp|worker)-[0-9]+$"
+      providerIpPrefixes   = [var.subnet_cidr]
+      maxExpirationSeconds = "86400"
+      bypassDnsResolution  = true
+    })
+  ]
+}
+
 locals {
   cp_tag     = "${var.cluster_name}-cp"
   worker_tag = "${var.cluster_name}-worker"
@@ -108,6 +130,13 @@ locals {
     manifest   = data.helm_template.cilium.manifest
   })
 
+  kubelet_csr_approver_inline_manifest_patch = yamlencode({
+    apiVersion = "v1alpha1"
+    kind       = "KubeInlineManifestConfig"
+    name       = "kubelet-csr-approver"
+    manifest   = data.helm_template.kubelet_csr_approver.manifest
+  })
+
   kube_apiserver_patch = yamlencode(merge(
     {
       apiVersion    = "v1alpha1"
@@ -141,6 +170,7 @@ locals {
       local.kube_prism_patch,
       local.kubelet_cert_rotation_patch,
       local.cilium_inline_manifest_patch,
+      local.kubelet_csr_approver_inline_manifest_patch,
       local.kube_apiserver_patch,
     ],
     var.allow_scheduling_on_control_planes ? [local.cp_allow_scheduling_patch] : [],
@@ -602,13 +632,13 @@ resource "talos_machine_bootstrap" "this" {
   depends_on = [talos_machine_configuration_apply.controlplane]
 }
 
-# Gate cluster health on control-plane nodes (and non-Spot workers only) so routine Spot
-# preemptions never stall OpenTofu plans or applies.
+# Wait for control plane and worker nodes (including Cilium CNI readiness) before issuing
+# kubeconfig and running downstream Kubernetes/Flux bootstrap jobs.
 data "talos_cluster_health" "this" {
   client_configuration = talos_machine_secrets.this.client_configuration
   endpoints            = local.cp_ips
   control_plane_nodes  = local.cp_internal_ips
-  worker_nodes         = var.worker_spot ? [] : local.worker_internal_ips
+  worker_nodes         = local.worker_internal_ips
 
   timeouts = {
     read = "5m"
@@ -616,6 +646,7 @@ data "talos_cluster_health" "this" {
 
   depends_on = [
     talos_machine_bootstrap.this,
+    talos_machine_configuration_apply.worker,
     google_compute_global_forwarding_rule.api,
   ]
 }
@@ -625,7 +656,7 @@ resource "talos_cluster_kubeconfig" "this" {
   node                 = local.cp_internal_ips[0]
   endpoint             = local.cp_ips[0]
 
-  depends_on = [data.talos_cluster_health.this]
+  depends_on = [talos_machine_bootstrap.this]
 }
 
 data "talos_client_configuration" "this" {

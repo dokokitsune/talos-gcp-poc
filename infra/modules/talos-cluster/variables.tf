@@ -35,6 +35,12 @@ variable "subnet_id" {
   description = "Regional subnet ID from gcp-foundation"
 }
 
+variable "subnet_cidr" {
+  type        = string
+  description = "Regional subnet IPv4 CIDR (allowed IP prefix for bootstrap kubelet-csr-approver)"
+  default     = "10.10.0.0/20"
+}
+
 variable "admin_cidrs" {
   type        = list(string)
   description = "CIDR ranges allowed to reach the Talos API (:50000) (e.g. [\"YOUR_IP/32\"])"
@@ -62,6 +68,12 @@ variable "cilium_version" {
   type        = string
   description = "Cilium Helm chart version rendered into Talos KubeInlineManifestConfig for bootstrap"
   default     = "1.17.4"
+}
+
+variable "kubelet_csr_approver_version" {
+  type        = string
+  description = "PostFinance kubelet-csr-approver Helm chart version rendered into Talos KubeInlineManifestConfig for bootstrap"
+  default     = "1.2.16"
 }
 
 variable "talos_image_self_link" {

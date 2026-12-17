@@ -24,6 +24,7 @@ module "factory_cluster" {
   network_id   = module.foundation.network_id
   network_name = module.foundation.network_name
   subnet_id    = module.foundation.subnet_id
+  subnet_cidr  = module.foundation.subnet_cidr
   admin_cidrs  = var.admin_cidrs
 
   talos_version         = module.talos_image.talos_version
