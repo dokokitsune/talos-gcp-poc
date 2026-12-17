@@ -59,3 +59,9 @@ output "flux_cluster_path" {
   description = "GitOps cluster path reconciled by FluxInstance"
   value       = var.flux_cluster_path
 }
+
+output "kelos_console_token" {
+  description = "Static auth token for Kelos Web Console (extract with: tofu output -raw kelos_console_token)"
+  value       = length(module.flux_bootstrap) > 0 ? module.flux_bootstrap[0].kelos_console_token : ""
+  sensitive   = true
+}

@@ -11,14 +11,10 @@ module "talos_image" {
 
   project_id        = var.project_id
   image_bucket_name = module.foundation.talos_images_bucket_name
-
-  depends_on = [module.foundation]
 }
 
 module "factory_cluster" {
   source = "../../modules/talos-cluster"
-
-  depends_on = [module.foundation]
 
   project_id   = var.project_id
   region       = var.region
@@ -67,8 +63,10 @@ module "flux_bootstrap" {
   git_token    = var.flux_git_token
   sops_age_key = var.flux_sops_age_key
 
-  ncps_s3_access_key_id     = module.foundation.nix_cache_hmac_access_id
-  ncps_s3_secret_access_key = module.foundation.nix_cache_hmac_secret
+  enable_ncps_s3_secret       = true
+  ncps_s3_access_key_id       = module.foundation.nix_cache_hmac_access_id
+  ncps_s3_secret_access_key   = module.foundation.nix_cache_hmac_secret
+  enable_kelos_console_secret = true
 
   runtime_info = {
     CLUSTER_NAME          = module.factory_cluster.cluster_name

@@ -88,6 +88,12 @@ variable "runtime_info" {
   default     = {}
 }
 
+variable "enable_ncps_s3_secret" {
+  type        = bool
+  description = "Create the ncps namespace and S3/GCS HMAC credentials Secret (must be known at plan time)"
+  default     = false
+}
+
 variable "ncps_namespace" {
   type        = string
   description = "Kubernetes namespace where the ncps S3 credentials Secret is created"
@@ -110,6 +116,31 @@ variable "ncps_s3_access_key_id" {
 variable "ncps_s3_secret_access_key" {
   type        = string
   description = "Optional S3/GCS HMAC Secret Key injected for ncps"
+  default     = ""
+  sensitive   = true
+}
+
+variable "enable_kelos_console_secret" {
+  type        = bool
+  description = "Pre-create the kelos-system namespace and static-token auth Secret for kelos-console-server"
+  default     = false
+}
+
+variable "kelos_namespace" {
+  type        = string
+  description = "Kubernetes namespace where Kelos and its console auth Secret live"
+  default     = "kelos-system"
+}
+
+variable "kelos_console_secret_name" {
+  type        = string
+  description = "Kubernetes Secret name storing the Kelos Console static auth token"
+  default     = "kelos-console-auth"
+}
+
+variable "kelos_console_token" {
+  type        = string
+  description = "Optional static token for Kelos Console (auto-generated if left empty)"
   default     = ""
   sensitive   = true
 }

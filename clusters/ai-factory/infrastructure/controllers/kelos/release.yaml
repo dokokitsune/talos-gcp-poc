@@ -25,3 +25,11 @@ spec:
     crds:
       install: true
       keep: true
+    consoleServer:
+      enabled: true
+      secretName: kelos-console-auth
+      tokenKey: token
+      auth:
+        mode: staticToken
+      # Plain HTTP over localhost kubectl port-forward; flip to true once behind HTTPS ingress/Tailscale.
+      secureCookie: false

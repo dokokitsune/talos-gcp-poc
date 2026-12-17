@@ -134,7 +134,7 @@ module "flux_operator_bootstrap" {
 # Pre-create the ncps namespace and S3/GCS HMAC credentials Secret so Flux's ncps HelmRelease can
 # mount it immediately without committing static keys to Git.
 resource "kubernetes_namespace_v1" "ncps" {
-  count = var.ncps_s3_access_key_id != "" && var.ncps_s3_secret_access_key != "" ? 1 : 0
+  count = var.enable_ncps_s3_secret ? 1 : 0
 
   metadata {
     name = var.ncps_namespace
@@ -149,7 +149,7 @@ resource "kubernetes_namespace_v1" "ncps" {
 }
 
 resource "kubernetes_secret_v1" "ncps_s3_credentials" {
-  count = var.ncps_s3_access_key_id != "" && var.ncps_s3_secret_access_key != "" ? 1 : 0
+  count = var.enable_ncps_s3_secret ? 1 : 0
 
   metadata {
     name      = var.ncps_s3_secret_name
@@ -161,5 +161,42 @@ resource "kubernetes_secret_v1" "ncps_s3_credentials" {
   data = {
     "access-key-id"     = var.ncps_s3_access_key_id
     "secret-access-key" = var.ncps_s3_secret_access_key
+  }
+}
+
+# Pre-create the Kelos Console static-token Secret so kelos-console-server boots cleanly
+# during Flux reconciliation without committing credentials to Git.
+resource "random_id" "kelos_console_token" {
+  count       = var.enable_kelos_console_secret ? 1 : 0
+  byte_length = 32
+}
+
+resource "kubernetes_namespace_v1" "kelos" {
+  count = var.enable_kelos_console_secret ? 1 : 0
+
+  metadata {
+    name = var.kelos_namespace
+  }
+
+  lifecycle {
+    ignore_changes = [
+      metadata[0].labels,
+      metadata[0].annotations,
+    ]
+  }
+}
+
+resource "kubernetes_secret_v1" "kelos_console_auth" {
+  count = var.enable_kelos_console_secret ? 1 : 0
+
+  metadata {
+    name      = var.kelos_console_secret_name
+    namespace = kubernetes_namespace_v1.kelos[0].metadata[0].name
+  }
+
+  type = "Opaque"
+
+  data = {
+    token = var.kelos_console_token != "" ? var.kelos_console_token : random_id.kelos_console_token[0].hex
   }
 }

@@ -60,7 +60,10 @@ resource "google_storage_bucket" "talos_images" {
   uniform_bucket_level_access = true
   force_destroy               = var.force_destroy_buckets
 
-  depends_on = [google_project_service.this["storage.googleapis.com"]]
+  depends_on = [
+    google_project_service.this["storage.googleapis.com"],
+    google_project_service.this["compute.googleapis.com"],
+  ]
 }
 
 resource "google_storage_bucket" "artifacts" {

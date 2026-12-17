@@ -20,6 +20,6 @@ disk_type                  = "pd-balanced"
 # For private repos or SOPS age decryption, prefer env vars:
 #   export TF_VAR_flux_git_token="ghp_..."
 #   export TF_VAR_flux_sops_age_key="$(cat age.agekey)"
-flux_git_url      = "https://github.com/your-org/tf-nixos.git"
+flux_git_url      = "https://github.com/dokokitsune/talos-gcp-poc.git"
 flux_git_ref      = "refs/heads/main"
 flux_cluster_path = "clusters/ai-factory"

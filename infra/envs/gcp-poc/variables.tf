@@ -84,8 +84,8 @@ variable "disk_type" {
 
 variable "flux_git_url" {
   type        = string
-  description = "Git repository URL synced by Flux Operator (leave empty to skip Flux bootstrap)"
-  default     = ""
+  description = "Git repository URL synced by Flux Operator (set to empty string to skip Flux bootstrap)"
+  default     = "https://github.com/dokokitsune/talos-gcp-poc.git"
 }
 
 variable "flux_git_ref" {

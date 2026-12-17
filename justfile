@@ -69,6 +69,16 @@ kubeconfig:
     kubectl --kubeconfig="$target" config use-context "$ctx" >/dev/null
     echo "==> Merged '${ctx}' into ${target} and set as current context."
 
+# Port-forward the Kelos Web Console to http://localhost:8080 and print its static auth token
+kelos-console port="8080":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    token="$(kubectl -n kelos-system get secret kelos-console-auth -o jsonpath='{.data.token}' | base64 -d)"
+    echo "==> Kelos Console: http://localhost:{{port}}"
+    echo "==> Auth token:    ${token}"
+    echo ""
+    exec kubectl -n kelos-system port-forward svc/kelos-console-server "{{port}}:80"
+
 # Destroy only the Talos cluster & Flux bootstrap state (keeps foundation/KMS & Talos image; skips health-check refresh)
 destroy-cluster *args:
     @{{just_executable()}} env="{{env}}" destroy -refresh=false -target=module.flux_bootstrap -target=module.factory_cluster "$@"
