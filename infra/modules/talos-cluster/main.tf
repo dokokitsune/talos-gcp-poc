@@ -145,7 +145,8 @@ locals {
     },
     var.oidc_issuer_url != "" ? {
       extraArgs = {
-        "service-account-issuer" = var.oidc_issuer_url
+        "service-account-issuer"   = var.oidc_issuer_url
+        "service-account-jwks-uri" = "${var.oidc_issuer_url}/openid/v1/jwks"
       }
     } : {},
   ))

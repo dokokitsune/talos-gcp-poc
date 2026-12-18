@@ -21,11 +21,12 @@ module "factory_cluster" {
   zones        = var.zones
   cluster_name = var.cluster_name
 
-  network_id   = module.foundation.network_id
-  network_name = module.foundation.network_name
-  subnet_id    = module.foundation.subnet_id
-  subnet_cidr  = module.foundation.subnet_cidr
-  admin_cidrs  = var.admin_cidrs
+  network_id      = module.foundation.network_id
+  network_name    = module.foundation.network_name
+  subnet_id       = module.foundation.subnet_id
+  subnet_cidr     = module.foundation.subnet_cidr
+  admin_cidrs     = var.admin_cidrs
+  oidc_issuer_url = module.foundation.oidc_issuer_url
 
   talos_version         = module.talos_image.talos_version
   kubernetes_version    = var.kubernetes_version
@@ -41,6 +42,20 @@ module "factory_cluster" {
   disk_type                  = var.disk_type
 }
 
+module "gcp_wif" {
+  source = "../../modules/gcp-wif"
+
+  project_id                  = var.project_id
+  cluster_name                = module.factory_cluster.cluster_name
+  name_prefix                 = "factory"
+  oidc_bucket_name            = module.foundation.oidc_bucket_name
+  oidc_issuer_url             = module.foundation.oidc_issuer_url
+  workload_identity_pool_id   = module.foundation.workload_identity_pool_id
+  workload_identity_pool_name = module.foundation.workload_identity_pool_name
+  cluster_endpoint            = module.factory_cluster.cluster_endpoint
+  kubeconfig_raw              = module.factory_cluster.kubeconfig_raw
+}
+
 module "flux_bootstrap" {
   source = "../../modules/flux-bootstrap"
   count  = var.flux_git_url != "" ? 1 : 0
@@ -50,7 +65,10 @@ module "flux_bootstrap" {
     kubernetes = kubernetes
   }
 
-  depends_on = [module.factory_cluster]
+  depends_on = [
+    module.factory_cluster,
+    module.gcp_wif,
+  ]
 
   revision                  = var.flux_bootstrap_revision
   flux_operator_version     = var.flux_operator_version
@@ -74,5 +92,7 @@ module "flux_bootstrap" {
     ARTIFACT_REGISTRY_URL = module.foundation.artifact_registry_url
     ARTIFACTS_BUCKET_NAME = module.foundation.artifacts_bucket_name
     SOPS_KMS_KEY_ID       = module.foundation.sops_kms_key_id
+    GCP_WIF_AUDIENCE      = module.gcp_wif.workload_identity_audience
+    ESO_GCP_SA_EMAIL      = module.gcp_wif.external_secrets_sa_email
   }
 }

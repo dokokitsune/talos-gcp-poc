@@ -28,6 +28,16 @@ output "workload_identity_pool_name" {
   value       = module.foundation.workload_identity_pool_name
 }
 
+output "workload_identity_audience" {
+  description = "GCP WIF STS audience for External Secrets Operator"
+  value       = module.gcp_wif.workload_identity_audience
+}
+
+output "external_secrets_sa_email" {
+  description = "GCP Service Account email impersonated by External Secrets Operator"
+  value       = module.gcp_wif.external_secrets_sa_email
+}
+
 output "talos_schematic_id" {
   description = "Talos Image Factory schematic ID (includes gVisor & binfmt-misc)"
   value       = module.talos_image.schematic_id
