@@ -8,5 +8,6 @@ spec:
     # Engineering Guidelines
     - Make minimal, focused changes that directly address the issue.
     - Run the repository's existing tests and linters before committing.
-    - Never commit secrets, tokens, or `.env` files.
-    - Open a clear pull request summarizing the change and how it was verified.
+    - Never commit secrets, tokens, or `.env` files, and never print token values in logs, PRs, or Jira comments.
+    - Open a clear pull request summarizing the change, linking the Jira ticket, and showing how it was verified.
+    - When working from a Jira ticket without a pre-cloned workspace, verify the target repository before pushing and never push directly to `main`/`master`.

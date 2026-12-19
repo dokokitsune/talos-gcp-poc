@@ -9,3 +9,4 @@ resources:
   - external-secrets.yaml
   - agent-config.yaml
   - task-budget.yaml
+  - jira-task-spawner.yaml

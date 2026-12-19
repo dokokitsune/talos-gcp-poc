@@ -20,3 +20,6 @@ spec:
       - kind: ConfigMap
         name: flux-runtime-info
         optional: true
+      - kind: Secret
+        name: flux-workloads-config
+        optional: false

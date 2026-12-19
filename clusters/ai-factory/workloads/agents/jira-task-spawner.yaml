@@ -1,0 +1,87 @@
+# Polls the Jira KEL board for cards moved to "Ready for Agent" and spawns sandboxed
+# Gemini Tasks. Workspace is intentionally omitted so the agent picks and clones the
+# target GitHub repository from the Jira ticket context.
+apiVersion: kelos.dev/v1alpha2
+kind: TaskSpawner
+metadata:
+  name: jira-kel-agent
+  namespace: agents
+spec:
+  maxConcurrency: 2
+  when:
+    jira:
+      baseUrl: "${JIRA_BASE_URL}"
+      project: KEL
+      jql: 'status = "Ready for Agent"'
+      pollInterval: 1m
+      secretRef:
+        name: jira-credentials
+  taskTemplate:
+    nameTemplate: "jira-{{.ID}}"
+    worker:
+      type: gemini
+      model: gemini-4-neon
+      credentials:
+        type: api-key
+        secretRef:
+          name: gemini-credentials
+      agentConfigRefs:
+        - name: default-agent
+      podOverrides:
+        runtimeClassName: gvisor
+        resources:
+          requests:
+            cpu: "1"
+            memory: 2Gi
+          limits:
+            cpu: "2"
+            memory: 4Gi
+        env:
+          - name: GITHUB_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: github-credentials
+                key: GITHUB_TOKEN
+          - name: GH_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: github-credentials
+                key: GITHUB_TOKEN
+          - name: JIRA_BASE_URL
+            value: "${JIRA_BASE_URL}"
+          - name: JIRA_USER
+            valueFrom:
+              secretKeyRef:
+                name: jira-credentials
+                key: JIRA_USER
+          - name: JIRA_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: jira-credentials
+                key: JIRA_TOKEN
+    promptTemplate: |
+      You have been assigned a Jira ticket from the KEL Kanban board.
+
+      - ID: {{.ID}}
+      - Number: {{.Number}}
+      - URL: {{.URL}}
+      - Title: {{.Title}}
+      - Labels: {{.Labels}}
+
+      ## Description
+      {{.Body}}
+
+      ## Comments
+      {{.Comments}}
+
+      ## Required Workflow
+      1. Determine the Jira issue key from the URL (e.g. `KEL-1` from `.../browse/KEL-1`) or ID.
+      2. Immediately transition the Jira ticket to "Agent Working" via the Jira REST API:
+         - List transitions: `GET "$JIRA_BASE_URL/rest/api/3/issue/<KEY>/transitions"` using Basic auth (`-u "$JIRA_USER:$JIRA_TOKEN"`).
+         - Transition: `POST "$JIRA_BASE_URL/rest/api/3/issue/<KEY>/transitions"` with `{"transition":{"id":"<id>"}}`.
+      3. Identify the target GitHub repository from the ticket title, description, labels, or comments (use `gh repo list` if only a short repo name is given).
+         - If the target repository is missing or ambiguous, post a Jira comment asking for clarification, move the ticket to "Human Aproval" (matching "Human Aproval" or "Human Approval"), and stop.
+      4. Clone the repository with `gh repo clone <owner>/<repo>`, configure git author name/email if unset, and create a feature branch (e.g. `agent/<key-lowercase>`).
+      5. Implement the requested change, run the repository's tests and linters, push the branch, and open a pull request with `gh pr create` linking back to `{{.URL}}`.
+      6. Post a concise summary + PR URL (or blocker details) to Jira via `POST "$JIRA_BASE_URL/rest/api/2/issue/<KEY>/comment"` with `{"body":"..."}`.
+      7. Transition the Jira ticket to "Human Aproval" (match "Human Aproval" or "Human Approval" case-insensitively from the transitions endpoint).
