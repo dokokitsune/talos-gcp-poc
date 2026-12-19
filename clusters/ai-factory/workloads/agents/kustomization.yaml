@@ -6,3 +6,6 @@ resources:
   - resource-quota.yaml
   - limit-range.yaml
   - network-policy.yaml
+  - external-secrets.yaml
+  - agent-config.yaml
+  - task-budget.yaml

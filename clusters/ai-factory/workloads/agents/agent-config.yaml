@@ -1,0 +1,12 @@
+apiVersion: kelos.dev/v1alpha2
+kind: AgentConfig
+metadata:
+  name: default-agent
+  namespace: agents
+spec:
+  agentsMD: |
+    # Engineering Guidelines
+    - Make minimal, focused changes that directly address the issue.
+    - Run the repository's existing tests and linters before committing.
+    - Never commit secrets, tokens, or `.env` files.
+    - Open a clear pull request summarizing the change and how it was verified.

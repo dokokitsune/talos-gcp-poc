@@ -1,0 +1,11 @@
+apiVersion: kelos.dev/v1alpha2
+kind: TaskBudget
+metadata:
+  name: daily-budget
+  namespace: agents
+spec:
+  period:
+    type: Daily
+    timezone: America/Los_Angeles
+  maxCostUSD: "25"
+  taskSelector: {}
