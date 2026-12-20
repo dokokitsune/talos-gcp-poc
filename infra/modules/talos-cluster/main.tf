@@ -35,6 +35,10 @@ data "helm_template" "cilium" {
       bpf = {
         hostLegacyRouting = true
       }
+      # gVisor's userspace netstack bypasses pod-netns bpf_sock hooks; force per-packet tc LB for ClusterIPs.
+      socketLB = {
+        hostNamespaceOnly = true
+      }
       operator = {
         replicas = 1
       }

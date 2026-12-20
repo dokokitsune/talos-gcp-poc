@@ -53,5 +53,8 @@ spec:
       hostRoot: /sys/fs/cgroup
     bpf:
       hostLegacyRouting: true
+    # gVisor's userspace netstack bypasses pod-netns bpf_sock hooks; force per-packet tc LB for ClusterIPs (kube-dns, ncps).
+    socketLB:
+      hostNamespaceOnly: true
     operator:
       replicas: 1
