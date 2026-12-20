@@ -163,6 +163,17 @@ locals {
     labels     = var.worker_node_labels
   })
 
+  # gVisor (runsc) requires unprivileged user namespaces for its gofer process;
+  # Talos defaults user.max_user_namespaces=0 (causing ENOSPC on sandbox creation).
+  # Scoped strictly to worker nodes so control-plane nodes stay hardened.
+  worker_gvisor_sysctl_patch = yamlencode({
+    apiVersion = "v1alpha1"
+    kind       = "SysctlConfig"
+    params = {
+      "user.max_user_namespaces" = "11255"
+    }
+  })
+
   cp_patches = concat(
     [
       local.talos_cert_sans_patch,
@@ -182,6 +193,7 @@ locals {
     [
       local.kube_prism_patch,
       local.kubelet_cert_rotation_patch,
+      local.worker_gvisor_sysctl_patch,
     ],
     length(var.worker_node_labels) > 0 ? [local.worker_node_config_patch] : [],
     var.extra_worker_patches,

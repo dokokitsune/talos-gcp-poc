@@ -75,13 +75,14 @@ spec:
       {{.Comments}}
 
       ## Required Workflow
-      1. Determine the Jira issue key from the URL (e.g. `KEL-1` from `.../browse/KEL-1`) or ID.
-      2. Immediately transition the Jira ticket to "Agent Working" via the Jira REST API:
+      1. Determine the Jira issue key from the URL (e.g. `KEL-1` from `.../browse/KEL-1`) or ID, and fetch the full ticket details (Jira Cloud ADF descriptions/comments may be blank above):
+         - `GET "$JIRA_BASE_URL/rest/api/2/issue/<KEY>?fields=summary,description,labels,comment,status"` using Basic auth (`-u "$JIRA_USER:$JIRA_TOKEN"`).
+      2. Immediately transition the Jira ticket to "In Progress" (the "Agent Working" board column; fall back to matching "Agent Working" if renamed) via the Jira REST API:
          - List transitions: `GET "$JIRA_BASE_URL/rest/api/3/issue/<KEY>/transitions"` using Basic auth (`-u "$JIRA_USER:$JIRA_TOKEN"`).
          - Transition: `POST "$JIRA_BASE_URL/rest/api/3/issue/<KEY>/transitions"` with `{"transition":{"id":"<id>"}}`.
       3. Identify the target GitHub repository from the ticket title, description, labels, or comments (use `gh repo list` if only a short repo name is given).
-         - If the target repository is missing or ambiguous, post a Jira comment asking for clarification, move the ticket to "Human Aproval" (matching "Human Aproval" or "Human Approval"), and stop.
+         - If the target repository is missing or ambiguous, post a Jira comment asking for clarification, move the ticket to "In Review" (the "Human Approval" board column), and stop.
       4. Clone the repository with `gh repo clone <owner>/<repo>`, configure git author name/email if unset, and create a feature branch (e.g. `agent/<key-lowercase>`).
       5. Implement the requested change, run the repository's tests and linters, push the branch, and open a pull request with `gh pr create` linking back to `{{.URL}}`.
       6. Post a concise summary + PR URL (or blocker details) to Jira via `POST "$JIRA_BASE_URL/rest/api/2/issue/<KEY>/comment"` with `{"body":"..."}`.
-      7. Transition the Jira ticket to "Human Aproval" (match "Human Aproval" or "Human Approval" case-insensitively from the transitions endpoint).
+      7. Transition the Jira ticket to "In Review" (the "Human Approval" board column; fall back to matching "Human Approval"/"Human Aproval" case-insensitively from the transitions endpoint).
