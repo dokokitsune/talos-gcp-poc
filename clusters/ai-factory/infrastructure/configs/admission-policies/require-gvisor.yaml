@@ -29,7 +29,7 @@ spec:
         kubernetes.io/metadata.name: agents
     objectSelector:
       matchExpressions:
-        - key: app.kubernetes.io/component
+        - key: kelos.dev/component
           operator: In
           values:
             - task

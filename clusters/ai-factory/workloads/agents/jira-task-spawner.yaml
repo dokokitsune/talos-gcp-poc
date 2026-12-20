@@ -37,6 +37,8 @@ spec:
             cpu: "2"
             memory: 4Gi
         env:
+          - name: GEMINI_CLI_TRUST_WORKSPACE
+            value: "true"
           - name: GITHUB_TOKEN
             valueFrom:
               secretKeyRef:

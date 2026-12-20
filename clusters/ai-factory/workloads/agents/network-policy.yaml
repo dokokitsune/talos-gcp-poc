@@ -11,7 +11,7 @@ metadata:
 spec:
   endpointSelector:
     matchExpressions:
-      - key: app.kubernetes.io/component
+      - key: kelos.dev/component
         operator: In
         values:
           - task
