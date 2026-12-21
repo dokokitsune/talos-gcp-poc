@@ -7,6 +7,8 @@ spec:
   agentsMD: |
     # Engineering Guidelines
     - Make minimal, focused changes that directly address the issue.
+    - Nix (with flakes enabled and the in-cluster `ncps` binary cache configured in `/etc/nix/nix.conf`) is available on `PATH`.
+    - When a repository defines a `flake.nix`, run builds, tests, and linters via `nix develop -c <command>` (and `nix flake check` where appropriate) instead of installing packages globally. For legacy `shell.nix` repos, use `nix-shell --run "<command>"`.
     - Run the repository's existing tests and linters before committing.
     - Never commit secrets, tokens, or `.env` files, and never print token values in logs, PRs, or Jira comments.
     - Open a clear pull request summarizing the change, linking the Jira ticket, and showing how it was verified.

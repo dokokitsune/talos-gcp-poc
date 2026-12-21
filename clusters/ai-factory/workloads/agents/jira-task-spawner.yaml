@@ -36,7 +36,67 @@ spec:
           limits:
             cpu: "2"
             memory: 4Gi
+        volumes:
+          - name: nix-store
+            emptyDir: {}
+          - name: nix-config
+            emptyDir: {}
+        volumeMounts:
+          - name: nix-store
+            mountPath: /nix
+          - name: nix-config
+            mountPath: /etc/nix
+            readOnly: true
+        extraInitContainers:
+          - name: install-nix
+            image: nixos/nix:2.36.1
+            imagePullPolicy: IfNotPresent
+            resources:
+              requests:
+                cpu: 250m
+                memory: 256Mi
+              limits:
+                cpu: "1"
+                memory: 1Gi
+            command:
+              - sh
+              - -eu
+              - -c
+              - |
+                cp -a /nix/. /target-nix/
+                # Single-user Nix in the Kelos agent container (UID 61100 / GID 1001)
+                chown 61100:1001 /target-nix /target-nix/store
+                chown -R 61100:1001 /target-nix/var
+
+                NCPS_URL="http://ncps.ncps.svc.cluster.local:8501"
+                NCPS_PUBKEY="$(curl -fsS --max-time 5 "$NCPS_URL/pubkey" || true)"
+
+                {
+                  echo "experimental-features = nix-command flakes"
+                  echo "sandbox = false"
+                  echo "build-users-group ="
+                  echo "filter-syscalls = false"
+                  echo "warn-dirty = false"
+                  if [ -n "$NCPS_PUBKEY" ]; then
+                    echo "substituters = $NCPS_URL https://cache.nixos.org"
+                    echo "trusted-public-keys = $NCPS_PUBKEY cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
+                  else
+                    echo "substituters = https://cache.nixos.org"
+                    echo "trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
+                  fi
+                  echo "connect-timeout = 5"
+                  echo "fallback = true"
+                } > /etc-nix/nix.conf
+            volumeMounts:
+              - name: nix-store
+                mountPath: /target-nix
+              - name: nix-config
+                mountPath: /etc-nix
         env:
+          - name: PATH
+            value: /home/agent/.local/bin:/home/agent/go/bin:/usr/local/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/nix/var/nix/profiles/default/bin
+          - name: NIX_SSL_CERT_FILE
+            value: /etc/ssl/certs/ca-certificates.crt
           - name: GEMINI_CLI_TRUST_WORKSPACE
             value: "true"
           - name: GITHUB_TOKEN
@@ -85,6 +145,6 @@ spec:
       3. Identify the target GitHub repository from the ticket title, description, labels, or comments (use `gh repo list` if only a short repo name is given).
          - If the target repository is missing or ambiguous, post a Jira comment asking for clarification, move the ticket to "In Review" (the "Human Approval" board column), and stop.
       4. Clone the repository with `gh repo clone <owner>/<repo>`, configure git author name/email if unset, and create a feature branch (e.g. `agent/<key-lowercase>`).
-      5. Implement the requested change, run the repository's tests and linters, push the branch, and open a pull request with `gh pr create` linking back to `{{.URL}}`.
+      5. Implement the requested change, run the repository's tests and linters (if the repo has a `flake.nix`, run them inside `nix develop -c ...` and/or `nix flake check`; if it has a `shell.nix`, use `nix-shell --run "..."`), push the branch, and open a pull request with `gh pr create` linking back to `{{.URL}}`.
       6. Post a concise summary + PR URL (or blocker details) to Jira via `POST "$JIRA_BASE_URL/rest/api/2/issue/<KEY>/comment"` with `{"body":"..."}`.
       7. Transition the Jira ticket to "In Review" (the "Human Approval" board column; fall back to matching "Human Approval"/"Human Aproval" case-insensitively from the transitions endpoint).
